@@ -39,3 +39,32 @@
     }
   }
 }
+
+@keyframes fc-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+@keyframes fc-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes fc-halo {
+  0%, 100% { transform: scale(0.94); opacity: 0.45; }
+  50% { transform: scale(1.12); opacity: 0.85; }
+}
+
+.fc-bar {
+  animation: fc-bar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.fc-shimmer {
+  background: linear-gradient(90deg, #efece4 25%, #f8f5ee 50%, #efece4 75%);
+  background-size: 200% 100%;
+  animation: fc-shimmer 1.6s ease-in-out infinite;
+}
+
+.fc-halo {
+  animation: fc-halo 2.2s ease-in-out infinite;
+}

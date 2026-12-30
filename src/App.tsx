@@ -56,7 +56,33 @@ function Button({ children, onClick, variant = 'outline', type = 'button', class
 }
 function Img({ file, label, className = '' }: { file: string; label: string; className?: string }) {
   const [failed, setFailed] = useState('')
-  return failed === file || !file ? <div role="img" aria-label={label} className={`flex items-center justify-center bg-[#302820] text-[#ecdbb5] ${className}`}><Icon name="mark" size={32}/></div> : <img src={`${assets}${file}.webp`} alt={label} onError={() => setFailed(file)} className={`object-cover ${className}`}/>
+  const [loaded, setLoaded] = useState('')
+  if (failed === file || !file) return <div role="img" aria-label={label} className={`flex items-center justify-center bg-[#302820] text-[#ecdbb5] ${className}`}><Icon name="mark" size={32}/></div>
+  return <div className={`relative overflow-hidden ${className}`}>
+    {loaded !== file && <div aria-hidden="true" className="fc-shimmer absolute inset-0"/>}
+    <img src={`${assets}${file}.webp`} alt={label} onLoad={() => setLoaded(file)} onError={() => setFailed(file)} className={`size-full object-cover motion-safe:transition-opacity motion-safe:duration-300 ${loaded === file ? 'opacity-100' : 'opacity-0'}`}/>
+  </div>
+}
+function Spinner({ size = 16 }: { size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" className="shrink-0 animate-spin"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>
+}
+function LoadingScreen() {
+  return <div role="status" aria-live="polite" className="grid min-h-dvh place-items-center bg-paper px-6">
+    <div className="flex flex-col items-center text-center">
+      <div className="relative grid size-20 place-items-center">
+        <span aria-hidden="true" className="fc-halo absolute inset-0 rounded-2xl bg-[#d2b475]/25 blur-md"/>
+        <span aria-hidden="true" className="absolute inset-0 rounded-2xl border-2 border-[#e5decb] border-t-gold animate-spin [animation-duration:1.4s]"/>
+        <span className="relative grid size-14 place-items-center rounded-xl bg-[#211d17] text-[#d2b475] shadow-sm">
+          <Icon name="mark" size={28}/>
+        </span>
+      </div>
+      <p className="mt-5 font-display text-2xl font-extrabold tracking-[-0.06em] text-ink">Film<span className="text-brass">Connect</span></p>
+      <div aria-hidden="true" className="mt-4 h-1 w-44 overflow-hidden rounded-full bg-[#e9e3d5]">
+        <div className="fc-bar h-full w-2/5 rounded-full bg-linear-to-r from-brass via-gold to-[#dfC284]"/>
+      </div>
+      <p className="mt-3 text-xs font-medium tracking-[0.14em] text-muted uppercase">Loading studio…</p>
+    </div>
+  </div>
 }
 function Logo({ onClick }: { onClick: () => void }) {
   return <button onClick={onClick} aria-label="FilmConnect home" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-md text-left"><span className="grid size-9 place-items-center rounded-lg bg-[#211d17] text-[#d2b475]"><Icon name="mark" size={21}/></span><span className="font-display text-[21px] font-extrabold tracking-[-0.06em]">Film<span className="text-brass">Connect</span></span></button>
@@ -371,7 +397,7 @@ export default function App() {
       {registering && <div className="my-5"><p className="mb-2 text-sm font-semibold">Step {step + 1} of 4</p><progress className="block h-2 w-full overflow-hidden rounded-full accent-brass" value={step + 1} max={4}/></div>}
       {checking ? <Button className="mt-5 w-full" variant="dark" onClick={resend}>Resend email</Button> : <form key={`${auth}-${step}`} onSubmit={submit} className="mt-5 space-y-4">
         {registering ? step === 0 ? <><Input label="Full name" name="name" placeholder="Your professional name" initial={signup.current.name}/><Input label="Email address" name="email" type="email" placeholder="you@example.com" initial={signup.current.email}/><Input label="Password" name="password" type="password" placeholder="At least 8 characters"/></> : step === 1 ? <fieldset className="grid grid-cols-2 gap-2"><legend className="sr-only">Professional roles</legend>{roles.map(role => <label key={role} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-sm ${draftRoles.includes(role) ? 'border-gold bg-[#f7efe0]' : 'border-line'}`}><input type="checkbox" checked={draftRoles.includes(role)} className="accent-brass" onChange={() => setDraftRoles(prev => prev.includes(role) ? prev.filter(v => v !== role) : [...prev, role])}/>{role}</label>)}</fieldset> : <><Input label="Location" name="city" placeholder="e.g. Mumbai"/><Input label="Languages" name="languages" placeholder="e.g. Hindi, English"/><Textarea label="Biography" name="bio" placeholder="Tell us about your work in film."/></> : <>{auth !== 'Reset password' && <Input label="Email address" name="email" type="email"/>}{auth !== 'Forgot password' && <Input label={auth === 'Reset password' ? 'New password' : 'Password'} name="password" type="password"/>}</>}
-        <Button type="submit" variant="dark" className="w-full" disabled={busy || registering && step === 1 && !draftRoles.length}>{busy ? 'Please wait…' : registering ? step === 2 ? 'Create account' : 'Continue' : auth === 'Login' ? 'Log in' : auth === 'Forgot password' ? 'Send reset link' : 'Update password'} <Icon name="arrow" size={16}/></Button>
+        <Button type="submit" variant="dark" className="w-full" disabled={busy || registering && step === 1 && !draftRoles.length}>{busy && <Spinner/>}{busy ? 'Please wait…' : registering ? step === 2 ? 'Create account' : 'Continue' : auth === 'Login' ? 'Log in' : auth === 'Forgot password' ? 'Send reset link' : 'Update password'} {!busy && <Icon name="arrow" size={16}/>}</Button>
         {registering && step > 0 && <Button className="w-full" onClick={() => setStep(step - 1)}>Back</Button>}
       </form>}<div className="mt-4 flex flex-wrap justify-between gap-2">{auth === 'Login' ? <><Button variant="plain" onClick={() => startAuth('Forgot password')}>Forgot password?</Button><Button variant="plain" onClick={() => startAuth('Register')}>Create account</Button></> : <Button variant="plain" onClick={() => startAuth('Login')}>Back to login</Button>}</div>
     </div></section>
@@ -522,7 +548,7 @@ export default function App() {
   const modalHeading = modal?.item && ['Stories', 'Casting', 'Projects'].includes(modal.kind) ? modal.item.title : modal?.kind === 'profile' ? 'Professional Profile' : modal?.request?.type ?? modal?.application?.title ?? (modal?.kind === 'Verification' ? 'Review Verification' : modal?.kind)
   const links = area === 'work' ? workNav : adminNav
   if (!configured) return <div className="p-8"><h1 className="text-xl font-bold">Supabase is not configured</h1><p className={sub}>Copy .env.example to .env.local, add your project URL and publishable key, then restart the dev server.</p></div>
-  if (session === undefined || loading) return <p role="status" className="p-8 text-sm">Loading…</p>
+  if (session === undefined || loading) return <LoadingScreen/>
   if (loadError) return <div className="space-y-3 p-8"><p role="alert">Could not load data: {loadError}</p><Button onClick={() => { setLoading(true); void refresh() }}>Try again</Button></div>
   return <>
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">Skip to content</a>
