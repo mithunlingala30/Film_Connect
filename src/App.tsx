@@ -235,6 +235,7 @@ export default function App() {
   const partners = [...new Set([...data.messages.map(m => m.otherId), ...requests.filter(r => ['Accepted', 'In Discussion'].includes(r.status)).map(r => r.otherId)])]
   const threads = partners.map(id => ({ id, name: nameOf(id), project: requests.find(r => r.otherId === id)?.title ?? '', unread: data.messages.some(m => m.otherId === id && m.unread), entries: data.messages.filter(m => m.otherId === id) }))
   const activeThread = threads.find(t => t.id === threadId) ?? threads[0]
+  const unreadMessages = threads.filter(t => t.unread).length
   const isOwner = (v: Listing) => !!uid && v.ownerId === uid
   const owned = (list: Listing[]) => list.filter(isOwner)
   const pending = requests.filter(r => r.status === 'Pending').length
@@ -552,25 +553,47 @@ export default function App() {
   if (loadError) return <div className="space-y-3 p-8"><p role="alert">Could not load data: {loadError}</p><Button onClick={() => { setLoading(true); void refresh() }}>Try again</Button></div>
   return <>
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">Skip to content</a>
-    <header className="relative z-10 border-b border-line bg-white">
-      <div className={`${wrap} flex h-[70px] items-center justify-between gap-3`}>
+    <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur-md">
+      <div className={`${wrap} flex h-[64px] items-center justify-between gap-3 sm:h-[70px]`}>
         <Logo onClick={() => go('Home', 'public')}/>
         {area === 'public' ? <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex xl:gap-3">{publicNav.map(v => <button key={v} aria-current={page === v ? 'page' : undefined} onClick={() => go(v, 'public')} className={`min-h-11 rounded-lg px-3 text-sm font-medium hover:bg-[#f6f3ed] ${page === v ? 'text-brass' : 'text-[#373530]'}`}>{v}</button>)}</nav> : <p className="hidden text-sm font-semibold text-muted sm:block">{area === 'admin' ? 'Administration' : 'Professional workspace'}</p>}
         <div className="flex items-center gap-2">
           {area === 'public' && !session ? <div className="hidden items-center gap-2 sm:flex"><Button variant="plain" onClick={() => startAuth('Login')}>Log in</Button><Button variant="dark" onClick={() => startAuth('Register')}>Create Account <Icon name="up" size={15}/></Button></div> : <div className="hidden gap-2 sm:flex"><Button onClick={() => area === 'public' ? go('Overview', 'work') : go('Home', 'public')}>{area === 'public' ? 'Workspace' : 'Public site'} <Icon name="up" size={15}/></Button><Button variant="plain" onClick={() => supabase.auth.signOut()}>Log out</Button></div>}
-          <button type="button" className="grid size-11 place-items-center rounded-lg border border-line lg:hidden" onClick={() => setMenu(!menu)} aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} aria-controls="mobile-navigation"><Icon name={menu ? 'close' : 'menu'}/></button>
+          <button type="button" className="grid size-11 place-items-center rounded-lg border border-line bg-white lg:hidden" onClick={() => setMenu(!menu)} aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} aria-controls="mobile-navigation"><Icon name={menu ? 'close' : 'menu'}/></button>
         </div>
       </div>
-      {menu && <nav id="mobile-navigation" aria-label="Mobile navigation" className={`${wrap} grid max-h-[70vh] grid-cols-2 gap-1 overflow-y-auto border-t border-line py-3 lg:hidden`}>{(area === 'public' ? publicNav : links).map(v => <Button key={v} variant={page === v ? 'gold' : 'plain'} onClick={() => go(v)}>{v}</Button>)}{!session ? <><Button onClick={() => startAuth('Login')}>Log in</Button><Button variant="dark" onClick={() => startAuth('Register')}>Create Account</Button></> : <><Button onClick={() => area === 'public' ? go('Overview', 'work') : go('Home', 'public')}>{area === 'public' ? 'Workspace' : 'Public site'}</Button><Button onClick={() => supabase.auth.signOut()}>Log out</Button></>}</nav>}
+      {menu && <nav id="mobile-navigation" aria-label="Mobile navigation" className={`${wrap} max-h-[75dvh] space-y-3 overflow-y-auto border-t border-line bg-white py-4 lg:hidden`}>
+        <p className="px-1 text-[11px] font-bold tracking-[0.16em] text-brass uppercase">{area === 'public' ? 'Explore' : area === 'admin' ? 'Administration' : 'Workspace'}</p>
+        <div className="grid grid-cols-2 gap-1.5">{(area === 'public' ? publicNav : links).map((v, i) => <button key={v} type="button" aria-current={page === v ? 'page' : undefined} onClick={() => go(v)} className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm font-medium ${page === v ? 'border-gold bg-[#f6edd9] font-semibold text-[#5d481e]' : 'border-line bg-paper text-ink hover:bg-[#f4efe4]'}`}><Icon name={({ Discover: 'users', Stories: 'book', Casting: 'cast', Projects: 'case', Messages: 'chat', Requests: 'clock', 'Professional Verification': 'shield', About: 'mark' } as Record<string, string>)[v] ?? (i === 0 ? 'grid' : 'mark')} size={16}/><span className="truncate">{v}</span></button>)}</div>
+        <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">{!session ? <><Button onClick={() => startAuth('Login')}>Log in</Button><Button variant="dark" onClick={() => startAuth('Register')}>Create Account</Button></> : <><Button variant="dark" onClick={() => area === 'public' ? go('Overview', 'work') : go('Home', 'public')}>{area === 'public' ? 'Workspace' : 'Public site'}</Button><Button onClick={() => supabase.auth.signOut()}>Log out</Button></>}</div>
+      </nav>}
     </header>
-    <main id="main">
+    <main id="main" className="pb-20 lg:pb-0">
       {area === 'public' ? page === 'Home' ? landing() : page === 'Auth' ? authView() : page === 'About' ? <div className={`${wrap} py-12`}><SectionHeading eyebrow="ABOUT FILMCONNECT" title="Built for Indian cinema." subtitle="An independent space for the professionals who write, make and bring films to audiences."/><div className="grid gap-5 md:grid-cols-2"><Img file="on-set" label="Cinema crew on set" className="aspect-video w-full rounded-xl"/><div className={`${box} p-6`}><h2 className="text-xl font-extrabold">Good films start with the right people.</h2><p className={`mt-3 ${sub}`}>FilmConnect brings talent, original stories and real production opportunities together across the languages and disciplines of Indian cinema.</p><Button className="mt-5" variant="dark" onClick={() => startAuth('Register')}>Join FilmConnect</Button></div></div></div> : <div className={`${wrap} py-10 sm:py-13`}>{page === 'Story Detail' || page === 'Project Detail' ? studioDetail() : directory(page)}</div> :
         <div className={`${wrap} grid min-h-[68vh] gap-6 py-6 sm:py-8 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-8`}><aside className={`${box} hidden self-start p-2 lg:block`}><p className="px-3 py-3 text-xs font-bold tracking-[0.15em] text-brass uppercase">{area === 'work' ? 'Workspace' : 'Administration'}</p><nav aria-label={area === 'work' ? 'Workspace navigation' : 'Admin navigation'} className="grid gap-0.5">{links.map((v, i) => <button key={v} aria-current={v === page ? 'page' : undefined} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-sm font-medium ${page === v ? 'bg-[#f1e7d2] font-semibold text-[#5d481e]' : 'text-[#4c4942] hover:bg-paper'}`} onClick={() => go(v)}><Icon name={({ Discover: 'users', Stories: 'book', Casting: 'cast', Projects: 'case', Messages: 'chat', Requests: 'clock', 'Professional Verification': 'shield' } as Record<string, string>)[v] ?? (i === 0 ? 'grid' : 'mark')} size={16}/>{v}</button>)}</nav></aside><div className="min-w-0">{area === 'admin' ? isAdmin ? adminView() : <Empty title="Admins only" text="Your account does not have administrator access."/> : workspace()}</div></div>}
     </main>
-    <footer className="border-t border-line bg-white"><div className={`${wrap} flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-5`}><Logo onClick={() => go('Home', 'public')}/><p className={sub}>© {new Date().getFullYear()} FilmConnect. Built for Indian cinema.</p><nav aria-label="Footer" className="flex flex-wrap gap-1"><Button variant="plain" onClick={() => go('About', 'public')}>About</Button><Button variant="plain" onClick={() => go('Overview', 'work')}>Workspace</Button>{isAdmin && <Button variant="plain" onClick={() => go('Overview', 'admin')}>Admin</Button>}</nav></div></footer>
+    <footer className="border-t border-line bg-white pb-20 lg:pb-0"><div className={`${wrap} flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-5`}><Logo onClick={() => go('Home', 'public')}/><p className={sub}>© {new Date().getFullYear()} FilmConnect. Built for Indian cinema.</p><nav aria-label="Footer" className="flex flex-wrap gap-1"><Button variant="plain" onClick={() => go('About', 'public')}>About</Button><Button variant="plain" onClick={() => go('Overview', 'work')}>Workspace</Button>{isAdmin && <Button variant="plain" onClick={() => go('Overview', 'admin')}>Admin</Button>}</nav></div></footer>
+    <nav aria-label="Quick mobile navigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+      <div className="mx-auto grid max-w-md grid-cols-5">
+        {(area === 'public'
+          ? [['Home', 'grid', 'Home', 0], ['Discover', 'users', 'Discover', 0], ['Stories', 'book', 'Stories', 0], ['Casting', 'cast', 'Casting', 0], ['Projects', 'case', 'Projects', 0]] as const
+          : [['Overview', 'grid', 'Home', 0], ['Discover', 'users', 'Discover', 0], ['Messages', 'chat', 'Messages', unreadMessages], ['Requests', 'clock', 'Requests', pending], [area === 'admin' ? 'User Management' : 'My Profile', area === 'admin' ? 'shield' : 'mark', area === 'admin' ? 'Users' : 'Profile', 0]] as const
+        ).map(([target, icon, label, badge]) => {
+          const active = page === target
+          return <button key={target} type="button" aria-current={active ? 'page' : undefined} onClick={() => go(target)} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-semibold motion-safe:transition-colors ${active ? 'text-brass' : 'text-muted hover:text-ink'}`}>
+            {active && <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-full bg-gold"/>}
+            <span className="relative">
+              <Icon name={icon} size={19}/>
+              {badge > 0 && <span aria-label={`${badge} unread`} className="absolute -top-1 -right-2 grid min-w-4 place-items-center rounded-full bg-brass px-1 text-[10px] leading-4 font-bold text-white">{badge > 9 ? '9+' : badge}</span>}
+            </span>
+            <span className="truncate">{label}</span>
+          </button>
+        })}
+      </div>
+    </nav>
     <dialog ref={dialog} aria-labelledby="dialog-title" onCancel={() => setModal(null)} onClose={() => setModal(null)} className={`fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-line bg-white p-0 text-ink ${['Create New Story', 'Create New Project', 'Edit Studio', 'Publish', 'Preview Story'].includes(modal?.kind ?? '') ? 'max-w-[900px]' : 'max-w-[620px]'}`}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3"><h2 id="dialog-title" ref={modalTitle} tabIndex={-1} className="text-xl font-extrabold tracking-[-0.035em]">{modalHeading}</h2><button aria-label="Close dialog" onClick={() => setModal(null)} className="grid size-11 shrink-0 place-items-center rounded-lg border border-line hover:bg-paper"><Icon name="close"/></button></div><div className="p-5">{modalBody()}</div>
     </dialog>
-    <div role="status" className="pointer-events-none fixed right-4 bottom-4 z-50 max-w-[calc(100%-2rem)]">{toast && <div className="flex items-center gap-2 rounded-lg border border-[#625137] bg-[#221e18] p-3 text-sm font-medium text-white"><Icon name="check" size={17}/>{toast}</div>}</div>
+    <div role="status" className="pointer-events-none fixed right-4 bottom-20 z-50 max-w-[calc(100%-2rem)] lg:bottom-4">{toast && <div className="flex items-center gap-2 rounded-lg border border-[#625137] bg-[#221e18] p-3 text-sm font-medium text-white"><Icon name="check" size={17}/>{toast}</div>}</div>
   </>
 }
