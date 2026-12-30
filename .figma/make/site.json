@@ -1,0 +1,11 @@
+{
+  "title": "FilmConnect",
+  "description": "A professional networking and collaboration platform for Indian film professionals to discover talent, share stories, find casting opportunities, and manage productions.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
